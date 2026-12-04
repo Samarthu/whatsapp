@@ -46,7 +46,13 @@ class WAMessage(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from whatsapp.whatsapp.doctype.wa_message_interactive_button.wa_message_interactive_button import (
+			WAMessageInteractiveButton,
+		)
+		from whatsapp.whatsapp.doctype.wa_message_list_item.wa_message_list_item import WAMessageListItem
+
 		amended_from: DF.Link | None
+		attach: DF.Attach | None
 		context_message_id: DF.Data | None
 		conversation_id: DF.Data | None
 		direction: DF.Literal["Outgoing", "Incoming"]
@@ -62,14 +68,21 @@ class WAMessage(Document):
 		flow_sensitive_keys: DF.JSON | None
 		flow_template: DF.Link | None
 		flow_token: DF.Data | None
+		interactive_buttons: DF.Table[WAMessageInteractiveButton]
+		interactive_list_items: DF.Table[WAMessageListItem]
 		is_template: DF.Check
+		latitude: DF.Data | None
+		longitude: DF.Data | None
 		media_id: DF.Data | None
 		media_url: DF.Data | None
 		message: DF.LongText | None
 		message_id: DF.Data | None
 		mime_type: DF.Data | None
+		reaction: DF.Data | None
 		reference_docname: DF.DynamicLink | None
 		reference_doctype: DF.Link | None
+		reply_id: DF.Data | None
+		reply_to_message: DF.Link | None
 		status: DF.Literal["Pending", "Sent", "Delivered", "Read", "Failed"]
 		template_body_parameters: DF.Code | None
 		template_header_parameters: DF.Code | None

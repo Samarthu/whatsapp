@@ -50,6 +50,9 @@
   "media_id",
   "media_url",
   "mime_type",
+  "reply_id",
+  "latitude",
+  "longitude",
   "section_break_errors",
   "error_code",
   "error_message",
@@ -342,6 +345,27 @@
    "read_only": 1
   },
   {
+   "fieldname": "reply_id",
+   "fieldtype": "Data",
+   "label": "Reply ID",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Data",
+   "label": "Latitude",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Data",
+   "label": "Longitude",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "section_break_errors",
    "fieldtype": "Section Break",
    "label": "Errors"
@@ -390,7 +414,7 @@
    "link_fieldname": "reference_docname"
   }
  ],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "WhatsApp",
  "name": "WA Message",

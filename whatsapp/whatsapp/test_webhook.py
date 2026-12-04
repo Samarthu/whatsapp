@@ -462,3 +462,66 @@ class TestWebhookNotifications(IntegrationTestCase):
 		doc = frappe.get_doc("WA Message", doc_name)
 		self.assertEqual(doc.reaction, "")
 		self.assertEqual(doc.context_message_id, "wamid.target_msg2")
+
+	# -------------------------------------------------------------------------
+	# captions, locations and reply ids
+	# -------------------------------------------------------------------------
+
+	def _incoming(self, acc: str, message_id: str, **content) -> frappe._dict:
+		msg = {"from": "15550001111", "id": message_id, "timestamp": "1700000000", **content}
+		_create_incoming_message(msg, acc)
+		return frappe.db.get_value(
+			"WA Message",
+			{"message_id": message_id},
+			["message", "media_id", "reply_id", "latitude", "longitude"],
+			as_dict=True,
+		)
+
+	@patch("whatsapp.whatsapp.doctype.wa_message.wa_message.WAMessage.run_notifications")
+	def test_image_caption_is_stored(self, mock_run_notif):
+		row = self._incoming(
+			self._make_account(),
+			"wa_caption_001",
+			type="image",
+			image={"id": "m1", "mime_type": "image/jpeg", "caption": "living room"},
+		)
+		self.assertEqual(row.message, "living room")
+		self.assertEqual(row.media_id, "m1")
+
+	@patch("whatsapp.whatsapp.doctype.wa_message.wa_message.WAMessage.run_notifications")
+	def test_location_is_stored(self, mock_run_notif):
+		row = self._incoming(
+			self._make_account(),
+			"wa_location_001",
+			type="location",
+			location={
+				"latitude": 25.3712,
+				"longitude": 51.5487,
+				"name": "Porto Arabia",
+				"address": "The Pearl",
+			},
+		)
+		self.assertEqual(row.latitude, "25.3712")
+		self.assertEqual(row.longitude, "51.5487")
+		self.assertEqual(row.message, "Porto Arabia, The Pearl")
+
+	@patch("whatsapp.whatsapp.doctype.wa_message.wa_message.WAMessage.run_notifications")
+	def test_button_reply_id_is_stored(self, mock_run_notif):
+		row = self._incoming(
+			self._make_account(),
+			"wa_button_reply_001",
+			type="interactive",
+			interactive={"type": "button_reply", "button_reply": {"id": "n1:agency", "title": "Agency"}},
+		)
+		self.assertEqual(row.reply_id, "n1:agency")
+		self.assertEqual(row.message, "Agency")
+
+	@patch("whatsapp.whatsapp.doctype.wa_message.wa_message.WAMessage.run_notifications")
+	def test_list_reply_id_is_stored(self, mock_run_notif):
+		row = self._incoming(
+			self._make_account(),
+			"wa_list_reply_001",
+			type="interactive",
+			interactive={"type": "list_reply", "list_reply": {"id": "n2:ORG-1", "title": "Gulf Homes"}},
+		)
+		self.assertEqual(row.reply_id, "n2:ORG-1")

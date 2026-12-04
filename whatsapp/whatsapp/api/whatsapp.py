@@ -10,6 +10,7 @@ import requests
 from whatsapp.whatsapp.api.meta_errors import describe_meta_error
 
 DEFAULT_API_VERSION = "v26.0"
+MAX_MEDIA_BYTES = 20 * 1024 * 1024
 
 
 class WhatsApp:
@@ -171,13 +172,28 @@ class WhatsApp:
 		payload.setdefault("messaging_product", "whatsapp")
 		return self._request("POST", f"{self.phone_number_id}/messages", json=payload)
 
-	def mark_as_read(self, message_id: str) -> dict:
+	def mark_as_read(self, message_id: str, typing: bool = False) -> dict:
 		payload = {
 			"messaging_product": "whatsapp",
 			"status": "read",
 			"message_id": message_id,
 		}
+		if typing:
+			payload["typing_indicator"] = {"type": "text"}
 		return self._request("POST", f"{self.phone_number_id}/messages", json=payload)
+
+	def download_media(self, media_id: str) -> tuple[bytes, str]:
+		"""Return the bytes and mime type of received media; ValueError above 20 MB."""
+		meta = self._request("GET", media_id, timeout=30)
+		if (meta.get("file_size") or 0) > MAX_MEDIA_BYTES:
+			raise ValueError(f"Media {media_id} is larger than 20 MB")
+		response = requests.get(
+			meta["url"], headers={"Authorization": f"Bearer {self.access_token}"}, timeout=30
+		)
+		response.raise_for_status()
+		if len(response.content) > MAX_MEDIA_BYTES:
+			raise ValueError(f"Media {media_id} is larger than 20 MB")
+		return response.content, meta.get("mime_type", "")
 
 	def block_user(self, user: str) -> dict:
 		return self._request("POST", f"{self.phone_number_id}/block_users", json=_block_users_payload(user))
