@@ -171,6 +171,8 @@ def _create_incoming_message(msg: dict, account_name: str, contact_profile: dict
 		return
 
 	msg_type = msg.get("type", "text")
+	reply_id = None
+	location_fields = {}
 
 	if msg_type == "reaction":
 		reaction_data = msg.get("reaction", {})
@@ -181,12 +183,22 @@ def _create_incoming_message(msg: dict, account_name: str, contact_profile: dict
 		if msg_type == "text":
 			content = msg.get("text", {}).get("body", "")
 		elif msg_type == "button":
-			content = msg.get("button", {}).get("text", "")
+			button = msg.get("button", {})
+			content = button.get("text", "")
+			reply_id = button.get("payload")
 		elif msg_type == "interactive":
 			interactive = msg.get("interactive", {})
-			button_reply = interactive.get("button_reply", {})
-			list_reply = interactive.get("list_reply", {})
-			content = button_reply.get("title", "") or list_reply.get("title", "")
+			reply = interactive.get("button_reply") or interactive.get("list_reply") or {}
+			content = reply.get("title", "")
+			reply_id = reply.get("id")
+		elif msg_type in ("image", "video", "document"):
+			content = msg.get(msg_type, {}).get("caption", "")
+		elif msg_type == "location":
+			location = msg.get("location", {})
+			content = ", ".join(part for part in (location.get("name"), location.get("address")) if part)
+			location_fields = {
+				key: str(location[key]) for key in ("latitude", "longitude") if location.get(key) is not None
+			}
 		else:
 			content = ""
 		context_id = msg.get("context", {}).get("id") if msg.get("context") else None
@@ -220,6 +232,8 @@ def _create_incoming_message(msg: dict, account_name: str, contact_profile: dict
 			"timestamp": timestamp_val,
 			"reaction": reaction_emoji_val,
 			"context_message_id": context_id,
+			"reply_id": reply_id,
+			**location_fields,
 			**media_fields,
 			**flow_response_fields(msg, profile, account_name),
 		}
