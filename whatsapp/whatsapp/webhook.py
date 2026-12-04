@@ -26,6 +26,7 @@ from whatsapp.whatsapp.flows.receive import flow_response_fields
 from whatsapp.whatsapp.flows.webhook import handle_flow_event
 
 MESSAGE_FIELDS = frozenset({"messages", "message_template_status_update"})
+RECEIPT_ORDER = ("Sent", "Delivered", "Read")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
@@ -275,6 +276,15 @@ def _create_incoming_message(msg: dict, account_name: str, contact_profile: dict
 	)
 
 
+def _arrived_late(new_status: str, old_status: str) -> bool:
+	"""Meta sends receipts out of order and sometimes twice: a "delivered" can follow the "read"."""
+	return (
+		new_status in RECEIPT_ORDER
+		and old_status in RECEIPT_ORDER
+		and RECEIPT_ORDER.index(new_status) < RECEIPT_ORDER.index(old_status)
+	)
+
+
 def _update_message_status(status: dict, account_name: str | None = None) -> None:
 	message_id = status.get("id")
 	if not message_id:
@@ -310,7 +320,7 @@ def _update_message_status(status: dict, account_name: str | None = None) -> Non
 		return
 
 	old_status = frappe.db.get_value("WA Message", name, "status")
-	if old_status == new_status:
+	if old_status == new_status or _arrived_late(new_status, old_status):
 		return
 
 	frappe.db.set_value("WA Message", name, updates)

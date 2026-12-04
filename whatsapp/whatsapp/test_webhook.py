@@ -265,6 +265,18 @@ class TestWebhookNotifications(IntegrationTestCase):
 		calls = [c.args[0] for c in mock_run_notif.call_args_list]
 		self.assertNotIn("on_status_update", calls)
 
+	@patch("whatsapp.whatsapp.doctype.wa_message.wa_message.WAMessage.run_notifications")
+	def test_late_receipt_does_not_move_status_back(self, mock_run_notif):
+		acc = self._make_account()
+		msg_name = self._make_outgoing(acc, message_id="wa_msg_st_003", status="Read")
+
+		_update_message_status({"id": "wa_msg_st_003", "status": "delivered"})
+		_update_message_status({"id": "wa_msg_st_003", "status": "sent"})
+
+		self.assertEqual(frappe.db.get_value("WA Message", msg_name, "status"), "Read")
+		calls = [c.args[0] for c in mock_run_notif.call_args_list]
+		self.assertNotIn("on_status_update", calls)
+
 	# -------------------------------------------------------------------------
 	# on_template_approved / on_template_rejected
 	# -------------------------------------------------------------------------
